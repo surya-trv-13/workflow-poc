@@ -1,0 +1,102 @@
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xmlns:flowable="http://flowable.org/bpmn"
+             targetNamespace="http://example.com/invoices">
+    <process id="invoiceDraftApproval" isExecutable="true">
+        <startEvent id="start"/>
+        <sequenceFlow sourceRef="start" targetRef="salesMgr"/>
+
+        <userTask id="salesMgr" name="1st level: Sales Manager" flowable:candidateGroups="SALES_MANAGER">
+            <extensionElements>
+                <flowable:taskListener event="complete"
+                                       expression="${approved ? draftService.setStatus(draftId, 'APPROVED') : null}"/>
+            </extensionElements>
+        </userTask>
+        <sequenceFlow sourceRef="salesMgr" targetRef="gw1"/>
+        <exclusiveGateway id="gw1"/>
+        <sequenceFlow sourceRef="gw1" targetRef="financeMgr">
+            <conditionExpression xsi:type="tFormalExpression">${approved}</conditionExpression>
+        </sequenceFlow>
+        <sequenceFlow sourceRef="gw1" targetRef="rejected">
+            <conditionExpression xsi:type="tFormalExpression">${!approved}</conditionExpression>
+        </sequenceFlow>
+        <boundaryEvent id="salesMgrTimer" attachedToRef="salesMgr" cancelActivity="false">
+            <timerEventDefinition>
+                <timeDuration>PT20S</timeDuration>   <!-- use PT48H in real life -->
+            </timerEventDefinition>
+        </boundaryEvent>
+
+        <sequenceFlow sourceRef="salesMgrTimer" targetRef="escalateSalesMgr"/>
+
+        <serviceTask id="escalateSalesMgr" name="Escalate: Sales Manager"
+                     flowable:expression="${draftService.escalate(draftId, 'SALES_MANAGER')}"/>
+
+        <sequenceFlow sourceRef="escalateSalesMgr" targetRef="escalatedEnd1"/>
+        <endEvent id="escalatedEnd1"/>
+
+        <userTask id="financeMgr" name="2nd level: Finance Manager" flowable:candidateGroups="FINANCE_MANAGER">
+            <extensionElements>
+                <flowable:taskListener event="complete"
+                                       expression="${approved ? draftService.setStatus(draftId, 'INTERMEDIATE_APPROVED') : null}"/>
+            </extensionElements>
+        </userTask>
+
+        <sequenceFlow sourceRef="financeMgr" targetRef="gw2"/>
+
+        <exclusiveGateway id="gw2"/>
+        <sequenceFlow sourceRef="gw2" targetRef="ceo">
+            <conditionExpression xsi:type="tFormalExpression">${approved}</conditionExpression>
+        </sequenceFlow>
+
+        <sequenceFlow sourceRef="gw2" targetRef="rejected">
+            <conditionExpression xsi:type="tFormalExpression">${!approved}</conditionExpression>
+        </sequenceFlow>
+        <boundaryEvent id="financeMgrTimer" attachedToRef="financeMgr" cancelActivity="false">
+            <timerEventDefinition>
+                <timeDuration>PT20S</timeDuration>   <!-- use PT48H in real life -->
+            </timerEventDefinition>
+        </boundaryEvent>
+
+        <sequenceFlow sourceRef="financeMgrTimer" targetRef="escalateFinanceMgr"/>
+
+        <serviceTask id="escalateFinanceMgr" name="Escalate: Finance Manager"
+                     flowable:expression="${draftService.escalate(draftId, 'FINANCE_MANAGER')}"/>
+
+        <sequenceFlow sourceRef="escalateFinanceMgr" targetRef="escalatedEnd2"/>
+        <endEvent id="escalatedEnd2"/>
+
+        <userTask id="ceo" name="3rd level: CEO" flowable:candidateGroups="CEO"/>
+        <sequenceFlow sourceRef="ceo" targetRef="gw3"/>
+        <exclusiveGateway id="gw3"/>
+        <sequenceFlow sourceRef="gw3" targetRef="finalApproved">
+            <conditionExpression xsi:type="tFormalExpression">${approved}</conditionExpression>
+        </sequenceFlow>
+        <sequenceFlow sourceRef="gw3" targetRef="rejected">
+            <conditionExpression xsi:type="tFormalExpression">${!approved}</conditionExpression>
+        </sequenceFlow>
+
+        <serviceTask id="finalApproved"
+                     flowable:expression="${draftService.setStatus(draftId, 'FINAL_APPROVED')}"/>
+        <sequenceFlow sourceRef="finalApproved" targetRef="end"/>
+
+        <serviceTask id="rejected"
+                     flowable:expression="${draftService.setStatus(draftId, 'REJECTED')}"/>
+        <sequenceFlow sourceRef="rejected" targetRef="end"/>
+
+        <boundaryEvent id="ceoTimer" attachedToRef="ceo" cancelActivity="false">
+            <timerEventDefinition>
+                <timeDuration>PT20S</timeDuration>   <!-- use PT48H in real life -->
+            </timerEventDefinition>
+        </boundaryEvent>
+
+        <sequenceFlow sourceRef="ceoTimer" targetRef="escalateCeo"/>
+
+        <serviceTask id="escalateCeo" name="Escalate: Ceo"
+                     flowable:expression="${draftService.escalate(draftId, 'CEO')}"/>
+
+        <sequenceFlow sourceRef="escalateCeo" targetRef="escalatedEnd3"/>
+        <endEvent id="escalatedEnd3"/>
+
+        <endEvent id="end"/>
+    </process>
+</definitions>
