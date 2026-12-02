@@ -1,0 +1,51 @@
+2026-12-01 16:30:39.966579+05:30 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "ACT_RU_JOB" not found (this database is empty); SQL statement:
+SELECT RES.*  
+         
+        from ACT_RU_JOB RES
+         WHERE  RES.LOCK_OWNER_ = ? 
+     
+        order by RES.ID_ asc [42104-240]
+2026-12-01 16:30:39.975515+05:30 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "ACT_RU_JOB" not found (this database is empty); SQL statement:
+SELECT RES.*   
+        from ACT_RU_JOB RES
+         WHERE SCOPE_TYPE_ is null and LOCK_EXP_TIME_ is null 
+         LIMIT ? OFFSET ? [42104-240]
+2026-12-01 16:30:39.977513+05:30 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "ACT_RU_TIMER_JOB" not found (this database is empty); SQL statement:
+SELECT RES.*   
+        from ACT_RU_TIMER_JOB RES
+        where 
+         
+            SCOPE_TYPE_ is null
+         
+         
+        and DUEDATE_ <= ?
+        and LOCK_OWNER_ is null
+         
+         LIMIT ? OFFSET ? [42104-240]
+2026-12-01 16:30:39.981246+05:30 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "ACT_RU_JOB" not found (this database is empty); SQL statement:
+SELECT RES.*  
+         
+        from ACT_RU_JOB RES
+         WHERE  RES.LOCK_OWNER_ = ? 
+     
+        order by RES.ID_ asc [42104-240]
+2026-12-01 16:30:39.983857+05:30 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "ACT_RU_JOB" not found (this database is empty); SQL statement:
+SELECT RES.*  
+         
+        from ACT_RU_JOB RES
+         WHERE  RES.LOCK_OWNER_ = ? 
+     
+        order by RES.ID_ asc [42104-240]
+2026-12-01 16:30:39.986761+05:30 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "ACT_RU_JOB" not found (this database is empty); SQL statement:
+SELECT RES.*  
+         
+        from ACT_RU_JOB RES
+         WHERE  RES.LOCK_OWNER_ = ? 
+     
+        order by RES.ID_ asc [42104-240]

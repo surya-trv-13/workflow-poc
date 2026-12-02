@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.Collection;
 import java.util.Map;
 
 @RestController
@@ -75,4 +76,7 @@ public class InvoiceController {
 
         return draftService.get(id);
     }
+
+    @GetMapping
+    public Collection<Draft> list() { return draftService.list(); }
 }

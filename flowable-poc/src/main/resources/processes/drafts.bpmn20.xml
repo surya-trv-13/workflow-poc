@@ -1,102 +1,218 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
              xmlns:flowable="http://flowable.org/bpmn"
+             xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+             xmlns:omgdc="http://www.omg.org/spec/DD/20100524/DC"
+             xmlns:omgdi="http://www.omg.org/spec/DD/20100524/DI"
              targetNamespace="http://example.com/invoices">
-    <process id="invoiceDraftApproval" isExecutable="true">
-        <startEvent id="start"/>
-        <sequenceFlow sourceRef="start" targetRef="salesMgr"/>
 
-        <userTask id="salesMgr" name="1st level: Sales Manager" flowable:candidateGroups="SALES_MANAGER">
-            <extensionElements>
-                <flowable:taskListener event="complete"
-                                       expression="${approved ? draftService.setStatus(draftId, 'APPROVED') : null}"/>
-            </extensionElements>
-        </userTask>
-        <sequenceFlow sourceRef="salesMgr" targetRef="gw1"/>
-        <exclusiveGateway id="gw1"/>
-        <sequenceFlow sourceRef="gw1" targetRef="financeMgr">
-            <conditionExpression xsi:type="tFormalExpression">${approved}</conditionExpression>
-        </sequenceFlow>
-        <sequenceFlow sourceRef="gw1" targetRef="rejected">
-            <conditionExpression xsi:type="tFormalExpression">${!approved}</conditionExpression>
-        </sequenceFlow>
-        <boundaryEvent id="salesMgrTimer" attachedToRef="salesMgr" cancelActivity="false">
-            <timerEventDefinition>
-                <timeDuration>PT20S</timeDuration>   <!-- use PT48H in real life -->
-            </timerEventDefinition>
-        </boundaryEvent>
+  <process id="invoiceDraftApproval" name="Invoice Draft Approval" isExecutable="true">
+    <startEvent id="start" name="Draft created"/>
+    <sequenceFlow id="f1" sourceRef="start" targetRef="salesMgr"/>
 
-        <sequenceFlow sourceRef="salesMgrTimer" targetRef="escalateSalesMgr"/>
+    <!-- Level 1 -->
+    <userTask id="salesMgr" name="1st level: Sales Manager" flowable:candidateGroups="SALES_MANAGER">
+      <extensionElements>
+        <flowable:taskListener event="complete"
+                               expression="${approved ? draftService.setStatus(draftId, 'APPROVED') : null}"/>
+      </extensionElements>
+    </userTask>
+    <sequenceFlow id="f2" sourceRef="salesMgr" targetRef="gw1"/>
+    <exclusiveGateway id="gw1" name="Approved?"/>
+    <sequenceFlow id="f3" name="approved" sourceRef="gw1" targetRef="financeMgr">
+      <conditionExpression xsi:type="tFormalExpression">${approved}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="f4" name="rejected" sourceRef="gw1" targetRef="rejected">
+      <conditionExpression xsi:type="tFormalExpression">${!approved}</conditionExpression>
+    </sequenceFlow>
+    <boundaryEvent id="salesMgrTimer" attachedToRef="salesMgr" cancelActivity="false">
+      <timerEventDefinition>
+        <timeDuration>PT20S</timeDuration>
+      </timerEventDefinition>
+    </boundaryEvent>
+    <sequenceFlow id="f5" sourceRef="salesMgrTimer" targetRef="escalateSalesMgr"/>
+    <serviceTask id="escalateSalesMgr" name="Escalate: Sales Manager"
+                 flowable:expression="${draftService.escalate(draftId, 'SALES_MANAGER')}"/>
+    <sequenceFlow id="f6" sourceRef="escalateSalesMgr" targetRef="escalatedEnd1"/>
+    <endEvent id="escalatedEnd1"/>
 
-        <serviceTask id="escalateSalesMgr" name="Escalate: Sales Manager"
-                     flowable:expression="${draftService.escalate(draftId, 'SALES_MANAGER')}"/>
+    <!-- Level 2 -->
+    <userTask id="financeMgr" name="2nd level: Finance Manager" flowable:candidateGroups="FINANCE_MANAGER">
+      <extensionElements>
+        <flowable:taskListener event="complete"
+                               expression="${approved ? draftService.setStatus(draftId, 'INTERMEDIATE_APPROVED') : null}"/>
+      </extensionElements>
+    </userTask>
+    <sequenceFlow id="f7" sourceRef="financeMgr" targetRef="gw2"/>
+    <exclusiveGateway id="gw2" name="Approved?"/>
+    <sequenceFlow id="f8" name="approved" sourceRef="gw2" targetRef="ceo">
+      <conditionExpression xsi:type="tFormalExpression">${approved}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="f9" name="rejected" sourceRef="gw2" targetRef="rejected">
+      <conditionExpression xsi:type="tFormalExpression">${!approved}</conditionExpression>
+    </sequenceFlow>
+    <boundaryEvent id="financeMgrTimer" attachedToRef="financeMgr" cancelActivity="false">
+      <timerEventDefinition>
+        <timeDuration>PT20S</timeDuration>
+      </timerEventDefinition>
+    </boundaryEvent>
+    <sequenceFlow id="f10" sourceRef="financeMgrTimer" targetRef="escalateFinanceMgr"/>
+    <serviceTask id="escalateFinanceMgr" name="Escalate: Finance Manager"
+                 flowable:expression="${draftService.escalate(draftId, 'FINANCE_MANAGER')}"/>
+    <sequenceFlow id="f11" sourceRef="escalateFinanceMgr" targetRef="escalatedEnd2"/>
+    <endEvent id="escalatedEnd2"/>
 
-        <sequenceFlow sourceRef="escalateSalesMgr" targetRef="escalatedEnd1"/>
-        <endEvent id="escalatedEnd1"/>
+    <!-- Level 3 -->
+    <userTask id="ceo" name="3rd level: CEO" flowable:candidateGroups="CEO"/>
+    <sequenceFlow id="f12" sourceRef="ceo" targetRef="gw3"/>
+    <exclusiveGateway id="gw3" name="Approved?"/>
+    <sequenceFlow id="f13" name="approved" sourceRef="gw3" targetRef="finalApproved">
+      <conditionExpression xsi:type="tFormalExpression">${approved}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="f14" name="rejected" sourceRef="gw3" targetRef="rejected">
+      <conditionExpression xsi:type="tFormalExpression">${!approved}</conditionExpression>
+    </sequenceFlow>
+    <boundaryEvent id="ceoTimer" attachedToRef="ceo" cancelActivity="false">
+      <timerEventDefinition>
+        <timeDuration>PT20S</timeDuration>
+      </timerEventDefinition>
+    </boundaryEvent>
+    <sequenceFlow id="f17" sourceRef="ceoTimer" targetRef="escalateCeo"/>
+    <serviceTask id="escalateCeo" name="Escalate: CEO"
+                 flowable:expression="${draftService.escalate(draftId, 'CEO')}"/>
+    <sequenceFlow id="f18" sourceRef="escalateCeo" targetRef="escalatedEnd3"/>
+    <endEvent id="escalatedEnd3"/>
 
-        <userTask id="financeMgr" name="2nd level: Finance Manager" flowable:candidateGroups="FINANCE_MANAGER">
-            <extensionElements>
-                <flowable:taskListener event="complete"
-                                       expression="${approved ? draftService.setStatus(draftId, 'INTERMEDIATE_APPROVED') : null}"/>
-            </extensionElements>
-        </userTask>
+    <!-- Outcomes -->
+    <serviceTask id="finalApproved" name="Set FINAL_APPROVED"
+                 flowable:expression="${draftService.setStatus(draftId, 'FINAL_APPROVED')}"/>
+    <sequenceFlow id="f15" sourceRef="finalApproved" targetRef="end"/>
+    <serviceTask id="rejected" name="Set REJECTED"
+                 flowable:expression="${draftService.setStatus(draftId, 'REJECTED')}"/>
+    <sequenceFlow id="f16" sourceRef="rejected" targetRef="end"/>
+    <endEvent id="end" name="Done"/>
+  </process>
 
-        <sequenceFlow sourceRef="financeMgr" targetRef="gw2"/>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_invoiceDraftApproval">
+    <bpmndi:BPMNPlane id="BPMNPlane_invoiceDraftApproval" bpmnElement="invoiceDraftApproval">
 
-        <exclusiveGateway id="gw2"/>
-        <sequenceFlow sourceRef="gw2" targetRef="ceo">
-            <conditionExpression xsi:type="tFormalExpression">${approved}</conditionExpression>
-        </sequenceFlow>
+      <bpmndi:BPMNShape id="shape_start" bpmnElement="start">
+        <omgdc:Bounds x="60" y="272" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_salesMgr" bpmnElement="salesMgr">
+        <omgdc:Bounds x="150" y="250" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_gw1" bpmnElement="gw1" isMarkerVisible="true">
+        <omgdc:Bounds x="300" y="265" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_financeMgr" bpmnElement="financeMgr">
+        <omgdc:Bounds x="400" y="250" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_gw2" bpmnElement="gw2" isMarkerVisible="true">
+        <omgdc:Bounds x="550" y="265" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_ceo" bpmnElement="ceo">
+        <omgdc:Bounds x="650" y="250" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_gw3" bpmnElement="gw3" isMarkerVisible="true">
+        <omgdc:Bounds x="800" y="265" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_finalApproved" bpmnElement="finalApproved">
+        <omgdc:Bounds x="900" y="250" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_end" bpmnElement="end">
+        <omgdc:Bounds x="1060" y="272" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_rejected" bpmnElement="rejected">
+        <omgdc:Bounds x="620" y="450" width="100" height="80"/>
+      </bpmndi:BPMNShape>
 
-        <sequenceFlow sourceRef="gw2" targetRef="rejected">
-            <conditionExpression xsi:type="tFormalExpression">${!approved}</conditionExpression>
-        </sequenceFlow>
-        <boundaryEvent id="financeMgrTimer" attachedToRef="financeMgr" cancelActivity="false">
-            <timerEventDefinition>
-                <timeDuration>PT20S</timeDuration>   <!-- use PT48H in real life -->
-            </timerEventDefinition>
-        </boundaryEvent>
+      <bpmndi:BPMNShape id="shape_salesMgrTimer" bpmnElement="salesMgrTimer">
+        <omgdc:Bounds x="182" y="232" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_financeMgrTimer" bpmnElement="financeMgrTimer">
+        <omgdc:Bounds x="432" y="232" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_ceoTimer" bpmnElement="ceoTimer">
+        <omgdc:Bounds x="682" y="232" width="36" height="36"/>
+      </bpmndi:BPMNShape>
 
-        <sequenceFlow sourceRef="financeMgrTimer" targetRef="escalateFinanceMgr"/>
+      <bpmndi:BPMNShape id="shape_escalateSalesMgr" bpmnElement="escalateSalesMgr">
+        <omgdc:Bounds x="150" y="100" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_escalateFinanceMgr" bpmnElement="escalateFinanceMgr">
+        <omgdc:Bounds x="400" y="100" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_escalateCeo" bpmnElement="escalateCeo">
+        <omgdc:Bounds x="650" y="100" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_escalatedEnd1" bpmnElement="escalatedEnd1">
+        <omgdc:Bounds x="290" y="122" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_escalatedEnd2" bpmnElement="escalatedEnd2">
+        <omgdc:Bounds x="540" y="122" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_escalatedEnd3" bpmnElement="escalatedEnd3">
+        <omgdc:Bounds x="790" y="122" width="36" height="36"/>
+      </bpmndi:BPMNShape>
 
-        <serviceTask id="escalateFinanceMgr" name="Escalate: Finance Manager"
-                     flowable:expression="${draftService.escalate(draftId, 'FINANCE_MANAGER')}"/>
+      <bpmndi:BPMNEdge id="edge_f1" bpmnElement="f1">
+        <omgdi:waypoint x="96" y="290"/><omgdi:waypoint x="150" y="290"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f2" bpmnElement="f2">
+        <omgdi:waypoint x="250" y="290"/><omgdi:waypoint x="300" y="290"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f3" bpmnElement="f3">
+        <omgdi:waypoint x="350" y="290"/><omgdi:waypoint x="400" y="290"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f4" bpmnElement="f4">
+        <omgdi:waypoint x="325" y="315"/><omgdi:waypoint x="325" y="490"/><omgdi:waypoint x="620" y="490"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f5" bpmnElement="f5">
+        <omgdi:waypoint x="200" y="232"/><omgdi:waypoint x="200" y="180"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f6" bpmnElement="f6">
+        <omgdi:waypoint x="250" y="140"/><omgdi:waypoint x="290" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f7" bpmnElement="f7">
+        <omgdi:waypoint x="500" y="290"/><omgdi:waypoint x="550" y="290"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f8" bpmnElement="f8">
+        <omgdi:waypoint x="600" y="290"/><omgdi:waypoint x="650" y="290"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f9" bpmnElement="f9">
+        <omgdi:waypoint x="575" y="315"/><omgdi:waypoint x="575" y="490"/><omgdi:waypoint x="620" y="490"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f10" bpmnElement="f10">
+        <omgdi:waypoint x="450" y="232"/><omgdi:waypoint x="450" y="180"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f11" bpmnElement="f11">
+        <omgdi:waypoint x="500" y="140"/><omgdi:waypoint x="540" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f12" bpmnElement="f12">
+        <omgdi:waypoint x="750" y="290"/><omgdi:waypoint x="800" y="290"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f13" bpmnElement="f13">
+        <omgdi:waypoint x="850" y="290"/><omgdi:waypoint x="900" y="290"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f14" bpmnElement="f14">
+        <omgdi:waypoint x="825" y="315"/><omgdi:waypoint x="825" y="490"/><omgdi:waypoint x="720" y="490"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f15" bpmnElement="f15">
+        <omgdi:waypoint x="1000" y="290"/><omgdi:waypoint x="1060" y="290"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f16" bpmnElement="f16">
+        <omgdi:waypoint x="670" y="530"/><omgdi:waypoint x="670" y="570"/>
+        <omgdi:waypoint x="1078" y="570"/><omgdi:waypoint x="1078" y="308"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f17" bpmnElement="f17">
+        <omgdi:waypoint x="700" y="232"/><omgdi:waypoint x="700" y="180"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f18" bpmnElement="f18">
+        <omgdi:waypoint x="750" y="140"/><omgdi:waypoint x="790" y="140"/>
+      </bpmndi:BPMNEdge>
 
-        <sequenceFlow sourceRef="escalateFinanceMgr" targetRef="escalatedEnd2"/>
-        <endEvent id="escalatedEnd2"/>
-
-        <userTask id="ceo" name="3rd level: CEO" flowable:candidateGroups="CEO"/>
-        <sequenceFlow sourceRef="ceo" targetRef="gw3"/>
-        <exclusiveGateway id="gw3"/>
-        <sequenceFlow sourceRef="gw3" targetRef="finalApproved">
-            <conditionExpression xsi:type="tFormalExpression">${approved}</conditionExpression>
-        </sequenceFlow>
-        <sequenceFlow sourceRef="gw3" targetRef="rejected">
-            <conditionExpression xsi:type="tFormalExpression">${!approved}</conditionExpression>
-        </sequenceFlow>
-
-        <serviceTask id="finalApproved"
-                     flowable:expression="${draftService.setStatus(draftId, 'FINAL_APPROVED')}"/>
-        <sequenceFlow sourceRef="finalApproved" targetRef="end"/>
-
-        <serviceTask id="rejected"
-                     flowable:expression="${draftService.setStatus(draftId, 'REJECTED')}"/>
-        <sequenceFlow sourceRef="rejected" targetRef="end"/>
-
-        <boundaryEvent id="ceoTimer" attachedToRef="ceo" cancelActivity="false">
-            <timerEventDefinition>
-                <timeDuration>PT20S</timeDuration>   <!-- use PT48H in real life -->
-            </timerEventDefinition>
-        </boundaryEvent>
-
-        <sequenceFlow sourceRef="ceoTimer" targetRef="escalateCeo"/>
-
-        <serviceTask id="escalateCeo" name="Escalate: Ceo"
-                     flowable:expression="${draftService.escalate(draftId, 'CEO')}"/>
-
-        <sequenceFlow sourceRef="escalateCeo" targetRef="escalatedEnd3"/>
-        <endEvent id="escalatedEnd3"/>
-
-        <endEvent id="end"/>
-    </process>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
 </definitions>

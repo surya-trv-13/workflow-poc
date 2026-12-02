@@ -1,0 +1,63 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Invoice Draft Approvals</title>
+    <style>
+        body{font-family:system-ui,sans-serif;margin:32px;color:#14202e}
+        table{border-collapse:collapse;width:100%;margin-top:16px}
+        th,td{padding:8px 12px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}
+        button{margin-right:6px;padding:4px 10px;cursor:pointer}
+        .st{font-weight:600} small{color:#667}
+    </style>
+</head>
+<body>
+<h2>Invoice Draft Approvals</h2>
+<input id="order" value="ORD-224118">
+<button onclick="createDraft()">Create draft</button>
+<button onclick="load()">Refresh</button>
+<table>
+    <thead><tr><th>ID</th><th>Order</th><th>Status</th><th>Waiting on</th><th>Act as</th><th>History</th></tr></thead>
+    <tbody id="rows"></tbody>
+</table>
+<script>
+    const roles = ['SALES_MANAGER', 'FINANCE_MANAGER', 'CEO'];
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+    async function api(path, method = 'GET') {
+      const r = await fetch(path, { method });
+      return { ok: r.ok, status: r.status, body: await r.text() };
+    }
+
+    async function createDraft() {
+      await api('/drafts?orderNo=' + encodeURIComponent(document.getElementById('order').value), 'POST');
+      load();
+    }
+
+    async function decide(id, action) {
+      const role = document.getElementById('role' + id).value;
+      const res = await api(`/drafts/${id}/${action}?level=${role}&approver=demo-user`, 'POST');
+      if (!res.ok) alert(res.status === 409 ? 'Refused: no pending approval for ' + role : 'Error ' + res.status);
+      load();
+    }
+
+    async function load() {
+      const drafts = JSON.parse((await api('/drafts')).body).sort((a, b) => a.id - b.id);
+      const rows = [];
+      for (const d of drafts) {
+        const p = (await api(`/drafts/${d.id}/pending`)).body.trim();
+        const pending = roles.includes(p) ? p : 'NONE';
+        const options = roles.map(r => `<option ${r === pending ? 'selected' : ''}>${r}</option>`).join('');
+        rows.push(`<tr>
+          <td>${d.id}</td><td>${esc(d.orderId)}</td><td class="st">${d.status}</td><td>${pending}</td>
+          <td><select id="role${d.id}">${options}</select>
+              <button onclick="decide(${d.id},'approve')">Approve</button>
+              <button onclick="decide(${d.id},'reject')">Reject</button></td>
+          <td><small>${d.history.map(esc).join('<br>')}</small></td></tr>`);
+      }
+      document.getElementById('rows').innerHTML = rows.join('');
+    }
+    load();
+</script>
+</body>
+</html>
